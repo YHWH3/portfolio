@@ -6,8 +6,8 @@ A static portfolio for GitHub Pages. It has no build step, no framework and no t
 
 ```
 index.html          all content; it reads fine without JavaScript
-assets/styles.css   tokens, layout, light and dark (follows the system setting)
-assets/app.js       work-index preview, system map, Freelance OS reel, image viewer
+assets/styles.css   tokens, layout, light by default, dark from the header switch (remembered)
+assets/app.js       theme switch, work-index preview, system map, Freelance OS reel, image viewer
 assets/img/         screenshots (WebP; demo data or public pages only)
 ```
 
@@ -22,7 +22,7 @@ Then open http://localhost:8080.
 ## Accessibility
 
 - Landmarks, a skip link, and keyboard control for the map, the reel and the image viewer
-- Respects `prefers-reduced-motion` and `prefers-color-scheme`
+- Respects `prefers-reduced-motion`; the theme switch is a labelled toggle button
 - Checked with axe-core against WCAG 2.1 AA in both themes, at 1280 px and 390 px wide
 
 ## Editing

@@ -2,6 +2,20 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
+  /* Theme: light unless the visitor picks dark */
+  const tb = $('#theme');
+  if (tb) {
+    const root = document.documentElement;
+    const sync = () => tb.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+    sync();
+    tb.addEventListener('click', () => {
+      const dark = root.dataset.theme !== 'dark';
+      if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+      try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+      sync();
+    });
+  }
+
   /* Work index: a preview beside the list follows hover and keyboard focus */
   const peek = $('.peek');
   if (peek) {
