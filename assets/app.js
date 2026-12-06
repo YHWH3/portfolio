@@ -8,12 +8,35 @@
     const root = document.documentElement;
     const sync = () => tb.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
     sync();
+    const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     tb.addEventListener('click', () => {
       const dark = root.dataset.theme !== 'dark';
-      if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
       try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
-      sync();
+      const apply = () => { if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme; sync(); };
+      if (!document.startViewTransition || calm()) return apply();
+      const r = tb.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      document.startViewTransition(apply).ready.then(() => {
+        root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+          { duration: 650, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', pseudoElement: '::view-transition-new(root)' });
+      });
     });
+  }
+
+  /* Hero depth: the screens drift slightly with the pointer */
+  const scr = $('.screens'), intro = $('.intro');
+  if (scr && intro && matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+    let raf = 0;
+    intro.addEventListener('pointermove', e => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const r = intro.getBoundingClientRect();
+        scr.style.setProperty('--px', ((e.clientX - r.left) / r.width - .5).toFixed(3));
+        scr.style.setProperty('--py', ((e.clientY - r.top) / r.height - .5).toFixed(3));
+      });
+    });
+    intro.addEventListener('pointerleave', () => { scr.style.setProperty('--px', 0); scr.style.setProperty('--py', 0); });
   }
 
   /* Work index: a preview beside the list follows hover and keyboard focus */
@@ -44,7 +67,17 @@
   const detail = $('#detail');
   const nodes = $$('.node');
   const wires = $$('.wire');
-  const light = id => wires.forEach(w => w.classList.toggle('lit', !!id && w.dataset.ends.split(' ').includes(id)));
+  const light = id => {
+    $$('.pulse').forEach(p => p.remove());
+    wires.forEach(w => {
+      const on = !!id && w.dataset.ends.split(' ').includes(id);
+      w.classList.toggle('lit', on);
+      if (on && !w.classList.contains('plan')) {
+        const p = w.cloneNode(); p.removeAttribute('data-ends'); p.setAttribute('class', 'pulse'); p.setAttribute('pathLength', '100'); p.setAttribute('aria-hidden', 'true');
+        w.after(p);
+      }
+    });
+  };
   const pick = n => {
     const t = document.getElementById('d-' + n.dataset.node);
     if (!t || !detail) return;
@@ -59,6 +92,8 @@
     n.addEventListener('mouseenter', () => light(n.dataset.node));
     n.addEventListener('mouseleave', () => light($('.node.on')?.dataset.node));
   });
+  const stack = $('#stack');
+  if (stack && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => stack.classList.toggle('idle', !e.isIntersecting)).observe(stack);
   const first = nodes.find(n => n.dataset.node === 'workspace');
   if (first) pick(first);
 
